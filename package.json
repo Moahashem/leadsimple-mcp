@@ -1,0 +1,56 @@
+{
+  "name": "leadsimple-mcp",
+  "version": "0.1.0",
+  "description": "Model Context Protocol server for LeadSimple. A thin stdio proxy in front of Zapier MCP that exposes only LeadSimple actions, renamed under the leadsimple_* prefix. Each MCP-compatible agent (Claude Desktop, Cowork, Claude Code, ClawBot) gets its own per-agent Zapier MCP URL.",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "leadsimple-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    ".env.example"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "probe": "tsx src/probe.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "leadsimple",
+    "zapier",
+    "claude",
+    "cowork",
+    "ffl",
+    "flatfeelandlord",
+    "property-management"
+  ],
+  "author": "Mo Hashem <mo@flatfeelandlord.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Moahashem/leadsimple-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Moahashem/leadsimple-mcp/issues"
+  },
+  "homepage": "https://github.com/Moahashem/leadsimple-mcp#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}
