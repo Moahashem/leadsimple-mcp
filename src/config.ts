@@ -31,10 +31,26 @@ const VALID_LOG_LEVELS: ReadonlyArray<LogLevel> = [
   "debug",
 ];
 
+// Zapier's "Other" / generic MCP preset exposes a meta-tool API rather than
+// surfacing each enabled action as its own MCP tool. These 14 names are the
+// load-bearing surface — without them the agent can't discover, enable, or
+// invoke any underlying app action. We treat them as meta and let the
+// keep_meta_tools flag govern whether they pass through (default: true).
 const META_TOOL_NAMES = new Set([
+  "discover_zapier_actions",
+  "enable_zapier_action",
+  "disable_zapier_action",
+  "list_enabled_zapier_actions",
+  "execute_zapier_read_action",
+  "execute_zapier_write_action",
+  "send_feedback",
+  "auto_provision_mcp",
+  "list_zapier_skills",
+  "get_zapier_skill",
+  "create_zapier_skill",
+  "update_zapier_skill",
+  "delete_zapier_skill",
   "get_configuration_url",
-  // Zapier may add additional meta tools over time. Keep this list small —
-  // the env var LEADSIMPLE_KEEP_META_TOOLS=true is the escape hatch.
 ]);
 
 export const META_TOOL_SET: ReadonlySet<string> = META_TOOL_NAMES;
@@ -95,7 +111,11 @@ export function loadConfig(): Config {
   return {
     zapierMcpUrl,
     matchTerms: parseMatchTerms(process.env.LEADSIMPLE_MATCH_TERMS),
-    keepMetaTools: parseBool(process.env.LEADSIMPLE_KEEP_META_TOOLS, false),
+    // Default true: Zapier's generic preset routes ALL action invocations
+    // through these meta tools, so dropping them would render the proxy
+    // useless. Set to "false" only if you know the upstream surfaces
+    // app-specific action tools directly (e.g. Claude/Cursor presets).
+    keepMetaTools: parseBool(process.env.LEADSIMPLE_KEEP_META_TOOLS, true),
     toolPrefix: parsePrefix(process.env.LEADSIMPLE_TOOL_PREFIX),
     logLevel: parseLogLevel(process.env.LEADSIMPLE_LOG_LEVEL),
     timeoutMs: parseTimeout(process.env.LEADSIMPLE_TIMEOUT_MS),

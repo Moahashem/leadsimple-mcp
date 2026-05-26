@@ -82,7 +82,7 @@ The agent will call the corresponding `leadsimple_*` tool, which routes to your 
 |---|---|---|---|
 | `LEADSIMPLE_ZAPIER_MCP_URL` | yes | — | Your Zapier MCP server URL from `mcp.zapier.com`. Contains the auth token in the path. |
 | `LEADSIMPLE_MATCH_TERMS` | no | `leadsimple` | Comma-separated, case-insensitive substrings used to identify LeadSimple tools in Zapier's tool list. Widen this if Zapier names something differently than you expect. |
-| `LEADSIMPLE_KEEP_META_TOOLS` | no | `false` | If `true`, also expose Zapier meta tools like `get_configuration_url`. Useful for self-service reconfiguration from inside an agent session. |
+| `LEADSIMPLE_KEEP_META_TOOLS` | no | `true` | Pass through Zapier's 14 meta-tools (`execute_zapier_*`, `discover_zapier_actions`, etc.). On by default because Zapier's "Other" preset routes ALL action invocations through them — dropping would render the proxy useless. |
 | `LEADSIMPLE_TOOL_PREFIX` | no | `leadsimple_` | Prefix added to every exposed tool name. Set to `""` to keep Zapier's original names. |
 | `LEADSIMPLE_LOG_LEVEL` | no | `info` | `silent` \| `error` \| `warn` \| `info` \| `debug`. Goes to stderr (stdout is the MCP protocol). |
 | `LEADSIMPLE_TIMEOUT_MS` | no | `60000` | Per-request timeout against the upstream Zapier MCP server. |
@@ -97,15 +97,40 @@ LEADSIMPLE_ZAPIER_MCP_URL=https://mcp.zapier.com/api/mcp/s/... npm run probe
 
 You'll get a side-by-side view of what's available upstream vs. what would be exposed under the LeadSimple filter — useful for tuning `LEADSIMPLE_MATCH_TERMS`.
 
-## How the filter works
+## How the proxy actually works
 
-For each tool Zapier MCP advertises, we check whether the tool's **name** or **description** contains any of the configured match terms (case-insensitive substring). If yes, we keep it; if no, we drop it.
+A note on the upstream shape — important because it affects how the agent uses LeadSimple via this proxy.
 
-Zapier meta tools (like `get_configuration_url`) are dropped by default but can be re-enabled with `LEADSIMPLE_KEEP_META_TOOLS=true`.
+Zapier's **generic ("Other") MCP preset** does **not** surface each enabled action as its own MCP tool. Instead it exposes a fixed **meta-tool API** of 14 tools:
 
-Surviving tools are renamed: if a tool's name already starts with the configured prefix, we leave it alone; otherwise we prepend the prefix. Collisions get an integer suffix.
+- `discover_zapier_actions` — search the 8,000+ app library
+- `enable_zapier_action` / `disable_zapier_action`
+- `list_enabled_zapier_actions` — see what's configured on this server
+- `execute_zapier_read_action` / `execute_zapier_write_action` — actually invoke an enabled action
+- `auto_provision_mcp` — let the AI add tools itself
+- `list_zapier_skills`, `get_zapier_skill`, `create_zapier_skill`, `update_zapier_skill`, `delete_zapier_skill` — Zapier's "skills" feature
+- `send_feedback`
+- `get_configuration_url` — link back to mcp.zapier.com
 
-The full tool list is refreshed on every `list_tools` call, so when you enable a new LeadSimple action in Zapier, it appears in the agent without restarting the server.
+So the agent invokes LeadSimple by calling, e.g.:
+
+```
+leadsimple_list_enabled_zapier_actions()
+  → { "apps": [{ "app": "LeadSimple", "action_count": 20 }] }
+
+leadsimple_execute_zapier_write_action(
+  action_id: "leadsimple_create_lead",
+  inputs: { ... }
+)
+```
+
+This is more powerful than action-as-tool because any LeadSimple action you enable at `mcp.zapier.com` becomes immediately discoverable — no proxy restart, no config changes.
+
+By default `leadsimple-mcp` keeps all 14 meta tools (renamed with the `leadsimple_` prefix) AND filters the rest of the upstream tool list to only those matching `LEADSIMPLE_MATCH_TERMS`. The defaults are tuned so the proxy "just works" with the Other-preset server.
+
+If you ever switch to a Zapier client preset that surfaces individual app actions directly (some specialized presets do), set `LEADSIMPLE_KEEP_META_TOOLS=false` and let the `leadsimple` substring filter do its job.
+
+The full tool list is refreshed on every `list_tools` call, so newly-enabled actions or apps show up without restarting the proxy.
 
 ## Companion: zapier-mcp
 
