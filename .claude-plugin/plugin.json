@@ -1,0 +1,11 @@
+{
+  "name": "leadsimple",
+  "version": "0.1.0",
+  "description": "LeadSimple CRM MCP server. Wraps LeadSimple's API surface as MCP tools so any MCP-compatible agent can read and (with explicit opt-in) write LeadSimple data.",
+  "author": {
+    "name": "Mo Hashem",
+    "email": "mo@flatfeelandlord.com"
+  },
+  "homepage": "https://github.com/Moahashem/leadsimple-mcp",
+  "license": "MIT"
+}
